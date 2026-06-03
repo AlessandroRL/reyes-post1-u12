@@ -1,8 +1,10 @@
 # Sistema de Gestión de Pedidos
 
-Proyecto Spring Boot para integrar cuatro patrones de diseño en un flujo de pedidos: Strategy, Factory, Observer y Facade.
+Sistema Spring Boot para modelar la gestión de pedidos con una arquitectura por capas y cuatro patrones integrados: Strategy, Factory, Observer y Facade.
 
-## Estructura
+## Arquitectura del sistema
+
+La solución está organizada con enfoque feature-first y dependencia hacia adentro:
 
 ```text
 src/main/java/com/empresa/pedidos/
@@ -37,23 +39,28 @@ src/main/java/com/empresa/pedidos/
         └── PedidoController.java
 ```
 
-## Arquitectura
+### Flujo de ejecución
 
-El diseño sigue una separación por capas con dependencia hacia adentro:
+1. `PedidoController` recibe la solicitud REST.
+2. `FachadaPedidos` expone una interfaz simple al controlador.
+3. `ServicioPedidos` orquesta la creación del pedido.
+4. `ProcesadorPedidoFactory` selecciona la estrategia correcta.
+5. `RepositorioPedidosJpa` persiste el pedido ya procesado.
+6. `ApplicationEventPublisher` emite `PedidoProcesadoEvent`.
+7. `NotificacionEmail` y `NotificacionLog` reaccionan al evento de forma desacoplada.
 
-- Dominio: entidades, enums, eventos y puertos.
-- Aplicación: orquesta el caso de uso y selecciona el procesador correcto.
-- Infraestructura: persistencia JPA y listeners de notificación.
-- Adaptadores: estrategias de cálculo, fachada y controlador REST.
+## Justificación de los patrones
 
-### Justificación de los patrones
+Cada patrón resuelve un problema distinto, no una variación del mismo problema:
 
-- Strategy: cada tipo de pedido encapsula su algoritmo de cálculo.
-- Factory: la selección del procesador queda centralizada y desacoplada del caso de uso.
-- Observer: la publicación de eventos desacopla las notificaciones del flujo principal.
-- Facade: el controlador habla con una interfaz simple y no conoce la complejidad interna.
+- Strategy: separa algoritmos de cálculo que cambian según el tipo de pedido.
+- Factory: centraliza la selección de la estrategia correcta sin condicionales en la capa de aplicación.
+- Observer: desacopla notificaciones y efectos secundarios del flujo principal de procesamiento.
+- Facade: simplifica la interfaz pública para que el controlador no conozca detalles internos de orquestación.
 
-## Métricas esperadas
+## Resultados esperados de SonarQube
+
+La refactorización busca mejorar la mantenibilidad y reducir complejidad en el flujo principal:
 
 | Métrica | Antes | Después |
 | --- | --- | --- |
@@ -63,16 +70,40 @@ El diseño sigue una separación por capas con dependencia hacia adentro:
 | Dependencia directa a JPA Repository desde aplicación | Sí | No |
 | Cobertura objetivo | No definida | Mayor al 80% |
 
+## Evidencias SonarQube
+
+Las capturas están en [capturas](capturas) y se incluyen aquí para documentar el antes y el después del análisis.
+
+### Antes de la refactorización
+
+![SonarQube antes Quality Gate](capturas/01-before-quality-gate.png)
+
+![SonarQube antes métricas](capturas/02-before-metrics.png)
+
+![SonarQube antes issues](capturas/03-before-issues.png)
+
+![SonarQube antes cobertura](capturas/04-before-coverage.png)
+
+### Después de la refactorización
+
+![SonarQube después Quality Gate](capturas/05-after-quality-gate.png)
+
+![SonarQube después métricas](capturas/06-after-metrics.png)
+
+![SonarQube después cobertura](capturas/07-after-coverage.png)
+
 ## Pruebas
 
-- `ProcesadorPedidosTest`: valida Strategy.
-- `ProcesadorPedidoFactoryTest`: valida Factory.
-- `NotificacionPedidoProcesadoTest`: valida Observer.
-- `FachadaPedidosTest`: valida Facade.
-- `PedidosIntegrationTest`: valida el flujo completo con `@SpringBootTest`.
-- `ArquitecturaCapasTest`: valida reglas de dependencias con ArchUnit.
+- [ProcesadorPedidosTest](src/test/java/com/empresa/pedidos/adaptadores/procesadores/ProcesadorPedidosTest.java): valida Strategy.
+- [ProcesadorPedidoFactoryTest](src/test/java/com/empresa/pedidos/aplicacion/ProcesadorPedidoFactoryTest.java): valida Factory.
+- [NotificacionPedidoProcesadoTest](src/test/java/com/empresa/pedidos/infraestructura/notificaciones/NotificacionPedidoProcesadoTest.java): valida Observer.
+- [FachadaPedidosTest](src/test/java/com/empresa/pedidos/adaptadores/facade/FachadaPedidosTest.java): valida Facade.
+- [PedidosIntegrationTest](src/test/java/com/empresa/pedidos/integracion/PedidosIntegrationTest.java): valida el flujo completo con `@SpringBootTest`.
+- [ArquitecturaCapasTest](src/test/java/com/empresa/pedidos/arquitectura/ArquitecturaCapasTest.java): valida reglas de dependencias con ArchUnit.
 
 ## Ejecución local
+
+Compila y prueba con:
 
 ```bash
 mvn clean package
@@ -82,14 +113,12 @@ mvn clean package
 mvn test
 ```
 
-## SonarQube
-
-Ejecuta el análisis cuando tengas SonarQube disponible:
+Ejecuta SonarQube con:
 
 ```bash
 mvn clean verify sonar:sonar -Dsonar.projectKey=pedidos-integrado -Dsonar.host.url=http://localhost:9000 -Dsonar.login=<token>
 ```
 
-## Capturas PNG
+## Estructura de evidencias
 
-La carpeta `capturas/` queda reservada para las evidencias del taller. Debes subir al menos 3 capturas de SonarQube en formato PNG.
+La carpeta [capturas](capturas) contiene las imágenes PNG del análisis de SonarQube. Si agregas más evidencias, conserva nombres descriptivos y ordenados para mantener el antes y después claro.
